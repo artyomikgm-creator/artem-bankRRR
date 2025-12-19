@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Артем Банк</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#f2f2f2}
+.screen{display:none;padding:20px}
+.screen.active{display:block}
+.card{background:#fff;padding:15px;border-radius:14px;margin-bottom:10px}
+input,button{width:100%;padding:10px;margin-top:8px;border-radius:10px;border:none;font-size:16px}
+button{background:#4caf50;color:#fff;font-weight:700}
+button.secondary{background:#2196f3}
+button.ghost{background:transparent;color:#2196f3;border:1px solid #2196f3}
+.big{font-size:28px;font-weight:900}
+.small{font-size:13px;color:#555}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="screen active">
+  <div class="card">
+    <h2>Артем Банк 🐝</h2>
+    <input id="lCard" placeholder="Номер карты">
+    <input id="lExp" placeholder="MM/YY">
+    <input id="lCvv" placeholder="CVV">
+    <button id="loginBtn">Войти</button>
+    <p id="lErr" class="small"></p>
+    <button id="openGen" class="ghost">Создать виртуальную</button>
+  </div>
+</div>
+
+<!-- CREATE -->
+<div id="gen" class="screen">
+  <div class="card">
+    <button class="genBtn" data-type="debit">Дебетовая</button>
+    <button class="genBtn" data-type="credit">Кредитная</button>
+    <button class="genBtn" data-type="kids">Детская</button>
+    <button class="genBtn" data-type="special">Спец «Муха»</button>
+  </div>
+  <button class="ghost" onclick="show('login')">Назад</button>
+</div>
+
+<!-- CARD INFO -->
+<div id="info" class="screen">
+  <div class="card">
+    <h3>Данные карты</h3>
+    <p>Тип: <b id="iType"></b></p>
+    <p>Номер: <b id="iNum"></b></p>
+    <p>Срок: <b id="iExp"></b></p>
+    <p>CVV: <b id="iCvv"></b></p>
+  </div>
+  <button id="toLogin" class="secondary">Перейти ко входу</button>
+</div>
+
+<!-- DASH -->
+<div id="dash" class="screen">
+  <div class="card">
+    <div id="bal" class="big"></div>
+    <div id="meta" class="small"></div>
+  </div>
+  <button id="adminBtn" style="display:none">АДМИН</button>
+  <button class="ghost" onclick="logout()">Выйти</button>
+</div>
+
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const show=id=>{
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+};
+
+let users=JSON.parse(localStorage.getItem('users')||'{}');
+const ADMIN='0101 0202 0303 0404';
+let current=null;
+
+function save(){localStorage.setItem('users',JSON.stringify(users));}
+
+function genNum(){
+  return Array.from({length:4},()=>Math.floor(1000+Math.random()*9000)).join(' ');
+}
+function genExp(){
+  const d=new Date();
+  return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()+3).slice(-2);
+}
+
+/* ADMIN */
+if(!users[ADMIN]){
+  users[ADMIN]={
+    type:'special',
+    balance:Infinity,
+    cvv:'132',
+    exp:'01/30'
+  };
+  save();
+}
+
+/* CREATE CARD */
+document.querySelectorAll('.genBtn').forEach(b=>{
+  b.onclick=()=>{
+    const num=genNum();
+    const card={
+      type:b.dataset.type,
+      balance:b.dataset.type==='credit'?10000:100,
+      cvv:String(Math.floor(100+Math.random()*900)),
+      exp:genExp()
+    };
+    users[num]=card;
+    save();
+
+    $('iType').textContent=card.type;
+    $('iNum').textContent=num;
+    $('iExp').textContent=card.exp;
+    $('iCvv').textContent=card.cvv;
+
+    show('info');
+  };
+});
+
+/* LOGIN */
+$('loginBtn').onclick=()=>{
+  const c=$('lCard').value.trim();
+  const e=$('lExp').value.trim();
+  const v=$('lCvv').value.trim();
+  if(!users[c]) return $('lErr').textContent='Карта не найдена';
+  if(users[c].exp!==e||users[c].cvv!==v)
+    return $('lErr').textContent='Неверные данные';
+  current=c;
+  openDash();
+};
+
+function openDash(){
+  const u=users[current];
+  $('bal').textContent=(u.balance===Infinity?'∞':u.balance)+' ₽';
+  $('meta').textContent=u.type+' • до '+u.exp;
+  $('adminBtn').style.display=current===ADMIN?'block':'none';
+  show('dash');
+}
+
+function logout(){current=null;show('login');}
+
+/* NAV */
+$('openGen').onclick=()=>show('gen');
+$('toLogin').onclick=()=>show('login');
+
+</script>
+</body>
+</html>
